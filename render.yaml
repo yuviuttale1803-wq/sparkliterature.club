@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: spark-literature-club
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /data/spark.db
+      - key: UPLOAD_DIR
+        value: /data/uploads
+    disk:
+      name: spark-data
+      mountPath: /data
+      sizeGB: 1

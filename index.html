@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Spark Literature Club</title>
+<style>
+  :root{
+    --ink:#1B2A4A; --ink-light:#33436B; --parchment:#FAF3E7; --parchment-deep:#F1E7D4;
+    --ember:#AE4632; --moss:#4C6350; --gold:#BE9A46;
+    --font-display: Georgia, 'Times New Roman', serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--parchment);color:var(--ink);font-family:var(--font-body);}
+  #app{min-height:100vh;}
+  button{cursor:pointer;font-family:inherit;}
+  input,select,textarea{font-family:inherit;font-size:14px;}
+  a{color:inherit;}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--parchment-deep);border-radius:4px;}
+  .icon{display:inline-block;vertical-align:middle;}
+  .container{max-width:760px;margin:0 auto;padding:0 14px 90px;}
+  .topbar{position:sticky;top:0;z-index:30;background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.15);}
+  .topbar-inner{max-width:760px;margin:0 auto;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;}
+  .topbar button{background:none;border:none;color:#fff;padding:8px;border-radius:8px;position:relative;}
+  .topbar button:hover{background:rgba(255,255,255,.1);}
+  .brand{display:flex;align-items:center;gap:8px;color:#fff;}
+  .brand span{font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:.02em;}
+  .dot-red{position:absolute;top:6px;right:6px;width:9px;height:9px;background:#ef4444;border-radius:50%;box-shadow:0 0 0 2px var(--ink);}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .overlay.open{opacity:1;pointer-events:auto;}
+  .drawer{position:fixed;top:0;left:0;height:100%;width:270px;max-width:82vw;background:var(--parchment);z-index:50;box-shadow:4px 0 24px rgba(0,0,0,.2);transform:translateX(-100%);transition:transform .25s;padding:12px;overflow-y:auto;}
+  .drawer.open{transform:translateX(0);}
+  .drawer.right{left:auto;right:0;transform:translateX(100%);box-shadow:-4px 0 24px rgba(0,0,0,.2);}
+  .drawer.right.open{transform:translateX(0);}
+  .drawer-head{display:flex;align-items:center;justify-content:between;justify-content:space-between;padding:6px 6px 12px;}
+  .drawer-head span{font-family:var(--font-display);font-weight:700;font-size:18px;}
+  .drawer-head button{background:none;border:none;}
+  .drawer-row{width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;background:none;border:none;text-align:left;font-size:14px;font-weight:600;color:var(--ink);position:relative;}
+  .drawer-row:hover{background:rgba(0,0,0,.05);}
+  .drawer-row .ic{color:var(--ember);}
+  .drawer-sep{border:none;border-top:1px solid var(--parchment-deep);margin:8px 0;}
+  h2.section{font-family:var(--font-display);font-size:21px;font-weight:700;margin:14px 0 12px;display:flex;align-items:center;gap:8px;}
+  h2.section .ic{color:var(--ember);}
+  .card{background:#fff;border:1px solid var(--parchment-deep);border-radius:14px;}
+  .field{display:block;margin-bottom:10px;}
+  .field span{display:block;font-size:11px;font-weight:600;opacity:.7;margin-bottom:4px;}
+  .field input,.field select,.field textarea{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--parchment-deep);background:#fff;}
+  .field textarea{resize:vertical;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:12px;border:none;font-weight:700;font-size:14px;}
+  .btn-primary{background:var(--ember);color:#fff;}
+  .btn-dark{background:var(--ink);color:#fff;}
+  .btn-outline{background:#fff;border:1px solid var(--parchment-deep);color:var(--ink);}
+  .btn-block{width:100%;}
+  .btn-sm{padding:7px 12px;font-size:12px;border-radius:9px;}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid var(--parchment-deep);background:#fff;font-size:12px;font-weight:700;}
+  .pill.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;}
+  .badge-green{background:#dcfce7;color:#166534;}
+  .badge-red{background:#fee2e2;color:#b91c1c;}
+  .badge-amber{background:#fef3c7;color:#92400e;}
+  .badge-blue{background:#dbeafe;color:#1e40af;}
+  .badge-gray{background:#f1f1f1;color:#555;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .modal{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:420px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .modal.wide{max-width:520px;}
+  .modal h3{font-family:var(--font-display);font-size:19px;margin:0 0 12px;}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--moss);color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:70;max-width:90vw;display:flex;align-items:center;gap:8px;}
+  .toast.error{background:#8a2f22;}
+  .toast.warn{background:var(--gold);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .grid-books{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  @media(max-width:420px){.grid-books{grid-template-columns:1fr 1fr;}}
+  .book-card{background:#fff;border:1px solid var(--parchment-deep);border-radius:14px;overflow:hidden;position:relative;}
+  .book-card img{width:100%;height:130px;object-fit:cover;display:block;}
+  .book-card .bc-body{padding:9px;}
+  .book-card .bc-title{font-family:var(--font-display);font-weight:700;font-size:12.5px;line-height:1.25;}
+  .book-card .bc-author{font-size:10.5px;opacity:.6;margin-top:2px;}
+  .book-card .bc-id{font-family:var(--font-mono);font-size:9.5px;color:var(--ink-light);margin-top:4px;}
+  .poster{border-radius:16px;overflow:hidden;background:var(--ink);position:relative;margin:8px 0 20px;}
+  .poster img{width:100%;height:190px;object-fit:cover;display:block;opacity:.92;}
+  .poster .pinfo{padding:14px;color:#fff;}
+  .poster .pinfo h3{font-family:var(--font-display);margin:0 0 4px;font-size:18px;}
+  .poster .meta{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;opacity:.9;margin-bottom:6px;}
+  .poster .meta span{display:flex;align-items:center;gap:4px;}
+  .poster-nav{position:absolute;top:50%;transform:translateY(-50%);width:100%;display:flex;justify-content:space-between;padding:0 8px;}
+  .poster-nav button{background:rgba(255,255,255,.85);border:none;border-radius:999px;padding:5px;}
+  .dots{display:flex;justify-content:center;gap:6px;margin-top:8px;}
+  .dots span{width:6px;height:6px;border-radius:50%;background:var(--parchment-deep);}
+  .dots span.on{background:var(--ember);}
+  .empty{text-align:center;padding:38px 0;opacity:.5;font-size:13px;}
+  .list-row{background:#fff;border:1px solid var(--parchment-deep);border-radius:12px;padding:11px;display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .list-row img{width:42px;height:56px;object-fit:cover;border-radius:6px;}
+  .list-row .grow{flex:1;min-width:0;}
+  .list-row .name{font-size:13.5px;font-weight:700;}
+  .list-row .sub{font-size:11px;opacity:.6;margin-top:1px;}
+  .cover-upload{display:flex;gap:10px;align-items:center;}
+  .cover-upload img{width:56px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--parchment-deep);}
+  .poster-upload img{width:100%;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--parchment-deep);margin-bottom:8px;}
+  .upload-label{display:inline-block;padding:7px 12px;border-radius:9px;border:1px solid var(--parchment-deep);background:#fff;font-size:12px;font-weight:700;cursor:pointer;}
+  .upload-label:hover{background:rgba(0,0,0,.05);}
+  .stat{background:#fff;border:1px solid var(--parchment-deep);border-radius:14px;text-align:center;padding:12px 6px;}
+  .stat .num{font-family:var(--font-display);font-weight:700;font-size:23px;color:var(--ember);}
+  .stat .lab{font-size:10.5px;opacity:.6;margin-top:2px;}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;}
+  @media(max-width:460px){.stats-grid{grid-template-columns:1fr 1fr;}}
+  .search-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+  .search-box{position:relative;flex:1;min-width:160px;}
+  .search-box input{padding-left:32px;}
+  .search-box .ic{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.5;}
+  .tabs-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;}
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
+  .login-box{width:100%;max-width:360px;}
+  .login-head{text-align:center;margin-bottom:28px;}
+  .login-head h1{font-family:var(--font-display);font-size:27px;margin:8px 0 4px;}
+  .login-head p{font-size:13px;opacity:.65;margin:0;}
+  .seg{display:flex;border:1px solid var(--parchment-deep);border-radius:10px;overflow:hidden;margin-bottom:12px;}
+  .seg button{flex:1;padding:9px;border:none;background:transparent;font-weight:700;font-size:13px;text-transform:capitalize;}
+  .seg button.on{background:var(--ink);color:#fff;}
+  .role-btn{width:100%;padding:13px;border-radius:12px;border:2px solid var(--ink);background:none;font-weight:700;text-transform:capitalize;margin-bottom:10px;font-size:14px;}
+  .role-btn:hover{background:rgba(0,0,0,.05);}
+  .link-btn{background:none;border:none;text-decoration:underline;opacity:.6;font-size:12px;width:100%;text-align:center;margin-top:6px;}
+  .req-tabbtn{padding:7px 13px;border-radius:999px;border:1px solid var(--parchment-deep);background:#fff;font-size:12px;font-weight:700;text-transform:capitalize;}
+  .req-tabbtn.on{background:var(--ink);color:#fff;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- utils ---------------- */
+var DAY = 24*60*60*1000;
+function fmtDate(iso){ if(!iso) return ""; var d=new Date(iso); return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function daysBetween(a,b){ return Math.round((b-a)/DAY); }
+function classNames(){ return Array.prototype.slice.call(arguments).filter(Boolean).join(" "); }
+function isDetailView(v){ return v==="bookDetail" || v==="eventDetail" || v==="projectDetail"; }
+
+function borrowDisplay(b){
+  if (b.returnedAt) return {label:"Returned", tone:"gray"};
+  var now=Date.now(), due=new Date(b.dueAt).getTime();
+  if (now>due){ var d=daysBetween(due,now); return {label:d+" day"+(d===1?"":"s")+" overdue", tone:"red"}; }
+  var remain=daysBetween(now,due);
+  if (remain===0) return {label:"Due today", tone:"amber"};
+  return {label:remain+" day"+(remain===1?"":"s")+" remaining", tone: remain<=3?"amber":"green"};
+}
+
+/* ---------------- placeholder art (inline SVG, no network) - shown only
+   when an item has no uploaded cover/poster image ---------------- */
+function placeholderCover(title, hue){
+  var letter = (title||"?").trim().charAt(0).toUpperCase() || "?";
+  var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='420'>"+
+    "<rect width='100%' height='100%' fill='hsl("+hue+",42%,89%)'/>"+
+    "<rect x='6' y='6' width='288' height='408' fill='none' stroke='hsl("+hue+",38%,70%)' stroke-width='4'/>"+
+    "<text x='50%' y='54%' font-family='Georgia,serif' font-size='130' fill='hsl("+hue+",38%,42%)' text-anchor='middle' dominant-baseline='middle'>"+letter+"</text>"+
+    "</svg>";
+  return "data:image/svg+xml;utf8,"+encodeURIComponent(svg);
+}
+function placeholderPoster(title, hue){
+  var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='900' height='380'>"+
+    "<rect width='100%' height='100%' fill='hsl("+hue+",46%,28%)'/>"+
+    "<text x='50%' y='52%' font-family='Georgia,serif' font-size='38' fill='white' text-anchor='middle' dominant-baseline='middle'>"+esc(title||"Event")+"</text>"+
+    "</svg>";
+  return "data:image/svg+xml;utf8,"+encodeURIComponent(svg);
+}
+function coverSrc(book){ return book && book.cover ? resolveMediaUrl(book.cover) : placeholderCover(book?book.title:"?", 210); }
+function posterSrc(item){ return item && item.poster ? resolveMediaUrl(item.poster) : placeholderPoster(item?item.title:"Event", 210); }
+/* ---------------- icons (inline SVG, feather-style, no external font) ---------------- */
+function ic(name, size, color){
+  size = size||18; color = color||"currentColor";
+  var body = {
+    menu:"<line x1='3' y1='6' x2='21' y2='6'/><line x1='3' y1='12' x2='21' y2='12'/><line x1='3' y1='18' x2='21' y2='18'/>",
+    close:"<line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/>",
+    user:"<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/>",
+    book:"<path d='M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z'/><path d='M4 19a3 3 0 0 1 3-3h11'/>",
+    calendar:"<rect x='3' y='5' width='18' height='16' rx='2'/><line x1='16' y1='3' x2='16' y2='7'/><line x1='8' y1='3' x2='8' y2='7'/><line x1='3' y1='10' x2='21' y2='10'/>",
+    clock:"<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>",
+    pin:"<path d='M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z'/><circle cx='12' cy='10' r='2.5'/>",
+    bulb:"<path d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.2 1 2.1h5c0-.9.3-1.6 1-2.1A6 6 0 0 0 12 3z'/>",
+    heart:"<path d='M12 21s-7-4.5-9.5-9C.7 8.4 2.6 4.5 6.4 4.2 8.6 4 10.8 5 12 6.8 13.2 5 15.4 4 17.6 4.2c3.8.3 5.7 4.2 3.9 7.8-2.5 4.5-9.5 9-9.5 9z'/>",
+    gift:"<rect x='3' y='9' width='18' height='12' rx='1'/><path d='M12 9v12M3 9h18M12 9C10 4 4 5 5 8c1 1.5 4 1 7 1zm0 0c2-5 8-4 7-1-1 1.5-4 1-7 1z'/>",
+    search:"<circle cx='11' cy='11' r='7'/><line x1='21' y1='21' x2='16.6' y2='16.6'/>",
+    shield:"<path d='M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z'/>",
+    logout:"<path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/><polyline points='16 17 21 12 16 7'/><line x1='21' y1='12' x2='9' y2='12'/>",
+    check:"<polyline points='20 6 9 17 4 12'/>",
+    alert:"<path d='M12 3l10 18H2z'/><line x1='12' y1='9' x2='12' y2='14'/><circle cx='12' cy='17.3' r='.4' fill='currentColor'/>",
+    plus:"<line x1='12' y1='5' x2='12' y2='19'/><line x1='5' y1='12' x2='19' y2='12'/>",
+    trash:"<polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6M14 11v6'/>",
+    pencil:"<path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/>",
+    chevLeft:"<polyline points='15 18 9 12 15 6'/>",
+    chevRight:"<polyline points='9 18 15 12 9 6'/>",
+    grid:"<rect x='3' y='3' width='7' height='7'/><rect x='14' y='3' width='7' height='7'/><rect x='3' y='14' width='7' height='7'/><rect x='14' y='14' width='7' height='7'/>",
+    users:"<circle cx='9' cy='8' r='3.2'/><path d='M2.5 20c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6'/><circle cx='17.5' cy='9' r='2.5'/><path d='M15 14.3c2.6.4 4.5 2.3 4.5 5.7'/>",
+    clipboard:"<rect x='6' y='4' width='12' height='17' rx='2'/><rect x='9' y='2' width='6' height='4' rx='1'/>",
+    settings:"<circle cx='12' cy='12' r='3'/><path d='M19 12a7 7 0 0 0-.2-1.6l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.7-1.6L13.4 2h-3.8l-.4 2.8A7 7 0 0 0 6.5 6.4l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 4 12a7 7 0 0 0 .2 1.6l-2 1.5 2 3.4 2.3-.9c.8.7 1.7 1.3 2.7 1.6l.4 2.8h3.8l.4-2.8a7 7 0 0 0 2.7-1.6l2.3.9 2-3.4-2-1.5c.1-.5.2-1 .2-1.6z'/>",
+    scroll:"<path d='M6 3h13v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V3z'/><path d='M6 3a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2'/><line x1='9' y1='8' x2='15' y2='8'/><line x1='9' y1='12' x2='15' y2='12'/>",
+    flag:"<line x1='5' y1='21' x2='5' y2='3'/><path d='M5 4h13l-2.5 4L18 12H5'/>",
+    folder:"<path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z'/>"
+  }[name] || "";
+  return "<svg class='icon' width='"+size+"' height='"+size+"' viewBox='0 0 24 24' fill='none' stroke='"+color+"' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"+body+"</svg>";
+}
+
+/* ================= API CLIENT =================
+   Every request goes through here. credentials:'include' sends the
+   HTTP-only session cookie; the CSRF token (fetched once at boot) is
+   attached to every state-changing request as a header, matching what
+   the backend's double-submit-cookie check expects. Nothing about a
+   user's role or identity is ever read from anything stored client-side -
+   the backend is asked fresh every time. */
+var API_BASE = window.SPARK_API_BASE || ""; // same-origin by default; set window.SPARK_API_BASE before this script if the API is on a different domain
+var csrfToken = null;
+
+function resolveMediaUrl(p){
+  if (!p) return p;
+  if (p.indexOf("data:") === 0 || p.indexOf("http://") === 0 || p.indexOf("https://") === 0) return p;
+  return API_BASE + p;
+}
+
+async function apiFetch(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({}, opts.headers || {});
+  var isJsonBody = opts.body && !(opts.body instanceof FormData);
+  if (isJsonBody) headers["Content-Type"] = "application/json";
+  var method = (opts.method || "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+
+  var res;
+  try {
+    res = await fetch(API_BASE + path, {
+      method: method,
+      credentials: "include",
+      headers: headers,
+      body: isJsonBody ? JSON.stringify(opts.body) : opts.body
+    });
+  } catch (networkErr) {
+    var e = new Error("Can't reach the server. Check your connection and try again.");
+    e.isNetwork = true;
+    throw e;
+  }
+
+  var data = null;
+  try { data = await res.json(); } catch (e) { /* no JSON body, fine for 204s etc */ }
+
+  if (!res.ok) {
+    var msg = (data && data.error) || ("Request failed (" + res.status + ").");
+    var err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function apiGet(path){ return apiFetch(path, {method:"GET"}); }
+function apiPost(path, body){ return apiFetch(path, {method:"POST", body: body}); }
+function apiPatch(path, body){ return apiFetch(path, {method:"PATCH", body: body}); }
+function apiDelete(path){ return apiFetch(path, {method:"DELETE"}); }
+
+// For endpoints that accept an optional image file (books/events/projects),
+// builds a multipart form so the upload and the fields travel together.
+function buildFormData(fields, fileField, file){
+  var fd = new FormData();
+  Object.keys(fields).forEach(function(k){ fd.append(k, fields[k] == null ? "" : fields[k]); });
+  if (file) fd.append(fileField, file);
+  return fd;
+}
+
+async function ensureCsrfToken(){
+  var data = await apiGet("/api/auth/csrf-token");
+  csrfToken = data.csrfToken;
+}
+
+/* ================= APP STATE ================= */
+var S = {
+  me: null, // the logged-in user, as returned by the server - never assembled client-side
+  books:[], events:[], projects:[], settings:{},
+  myBorrows:[],
+  adminUsers:[], admins:[], requestsList:[], auditList:[], returnLogList:[], receivers:[], stats:null,
+  view:"home", drawerOpen:false, accountOpen:false, toast:null,
+  eventIdx:0, bookQuery:"", bookCategory:"All",
+  loginStage:"select", loginAccountType:null, loginMode:"login",
+  adminTab:"overview", requestsTab:"ideas", usersFilter:"All", usersQuery:"", booksFilter:"All",
+  modal:null, tempImage:null, tempFile:null,
+  userDetail:null, userDetailBorrows:[],
+  detailId:null, detailFrom:null,
+  busy:false
+};
+
+function currentUser(){ return S.me; }
+function hasOverdue(){ return S.myBorrows.some(function(b){ return !b.returnedAt && Date.now()>new Date(b.dueAt).getTime(); }); }
+var ROLE_LABEL = {student:"Student", teacher:"Teacher", admin:"Admin", super_admin:"Super Admin"};
+
+function showToast(msg, tone){
+  S.toast = {msg:msg, tone:tone||"ok"};
+  renderToastOnly();
+  setTimeout(function(){ S.toast=null; renderToastOnly(); }, 3200);
+}
+function showError(err){
+  showToast(err && err.message ? err.message : "Something went wrong.", "error");
+}
+
+async function loadHomeData(){
+  var results = await Promise.all([
+    apiGet("/api/books"), apiGet("/api/events"), apiGet("/api/projects"),
+    apiGet("/api/settings"), apiGet("/api/borrows/me")
+  ]);
+  S.books = results[0].books;
+  S.events = results[1].events;
+  S.projects = results[2].projects;
+  S.settings = results[3].settings;
+  S.myBorrows = results[4].borrows;
+}
+
+async function boot(){
+  var el = document.getElementById("app");
+  try {
+    await ensureCsrfToken();
+    var me;
+    try {
+      me = await apiGet("/api/auth/me");
+    } catch (e) {
+      me = { user: null };
+    }
+    S.me = me.user;
+    if (S.me) await loadHomeData();
+  } catch (e) {
+    // If the very first call fails, the backend probably isn't reachable -
+    // surface that clearly instead of a blank screen.
+    el.innerHTML = "<div style='min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:var(--font-body);color:var(--ink);'>"+
+      "<div><p style='font-family:var(--font-display);font-size:20px;font-weight:700;margin:0 0 8px;'>Can't reach the server</p>"+
+      "<p style='font-size:13px;opacity:.7;margin:0;'>"+esc(e.message||"")+"</p></div></div>";
+    return;
+  }
+  render();
+}
+
+/* ================= RENDER ROOT ================= */
+function render(){
+  var el = document.getElementById("app");
+  if (!currentUser()){
+    el.innerHTML = renderLogin();
+  } else {
+    el.innerHTML = renderShell();
+  }
+  renderToastOnly();
+}
+
+function renderToastOnly(){
+  var existing = document.getElementById("toastHost");
+  if (existing) existing.remove();
+  if (!S.toast) return;
+  var div = document.createElement("div");
+  div.id = "toastHost";
+  div.className = "toast "+(S.toast.tone==="error"?"error":S.toast.tone==="warn"?"warn":"");
+  div.innerHTML = ic("check",15,"#fff")+" "+esc(S.toast.msg);
+  document.body.appendChild(div);
+}
+
+/* ================= LOGIN ================= */
+function renderLogin(){
+  var clubName = esc((S.settings && S.settings.clubName) || "Spark Literature Club");
+  var body = "";
+  if (S.loginStage === "select"){
+    body =
+      "<p style='font-size:13px;font-weight:600;text-align:center;opacity:.8;margin-bottom:12px;'>Select account type</p>"+
+      "<button class='role-btn' onclick=\"App.selectAccountType('student')\">Student</button>"+
+      "<button class='role-btn' onclick=\"App.selectAccountType('teacher')\">Teacher</button>"+
+      "<button class='link-btn' style='margin-top:16px;' onclick=\"App.setLoginStage('staff')\">Admin / Super Admin login</button>";
+  } else if (S.loginStage === "form"){
+    var mode = S.loginMode || "login";
+    body =
+      "<div class='seg'>"+
+        "<button class='"+(mode==="login"?"on":"")+"' onclick=\"App.setLoginMode('login')\">Login</button>"+
+        "<button class='"+(mode==="register"?"on":"")+"' onclick=\"App.setLoginMode('register')\">Register</button>"+
+      "</div>"+
+      (mode==="register" ? (
+        "<label class='field'><span>Full Name</span><input id='fld-name'></label>"+
+        "<label class='field'><span>Department</span><input id='fld-dept'></label>"+
+        "<label class='field'><span>Semester</span><input id='fld-sem'></label>"
+      ) : "")+
+      "<label class='field'><span>Contact Number</span><input id='fld-contact' placeholder='10-digit number' inputmode='numeric'></label>"+
+      "<label class='field'><span>"+(mode==="register"?"Create a PIN (4-8 digits)":"PIN")+"</span><input id='fld-pin' type='password' inputmode='numeric'></label>"+
+      "<button class='btn btn-primary btn-block' id='authSubmitBtn' style='margin-top:6px;' onclick='App.submitStudentTeacher()'>"+(mode==="register"?"Create Account":"Log In")+"</button>"+
+      "<button class='link-btn' onclick=\"App.setLoginStage('select')\">Back</button>";
+  } else if (S.loginStage === "staff"){
+    body =
+      "<label class='field'><span>Contact Number</span><input id='fld-contact' inputmode='numeric'></label>"+
+      "<label class='field'><span>PIN</span><input id='fld-pin' type='password' inputmode='numeric'></label>"+
+      "<button class='btn btn-dark btn-block' id='authSubmitBtn' onclick='App.submitStaff()'>Staff Log In</button>"+
+      "<button class='link-btn' onclick=\"App.setLoginStage('select')\">Back</button>";
+  }
+  return "<div class='login-wrap'><div class='login-box'>"+
+    "<div class='login-head'>"+ic("book",32,"var(--ember)")+"<h1>"+clubName+"</h1><p>Books, events, and ideas, all in one shelf.</p></div>"+
+    body+
+  "</div></div>";
+}
+
+/* ================= MAIN SHELL ================= */
+function renderShell(){
+  var html = "";
+  html += renderTopBar();
+  html += renderDrawer();
+  html += renderAccountDrawer();
+  html += "<main class='container'>"+renderView()+"</main>";
+  return html;
+}
+
+function renderTopBar(){
+  var clubName = esc((S.settings && S.settings.clubName) || "Spark Literature Club");
+  return "<div class='topbar'><div class='topbar-inner'>"+
+    "<button onclick='App.openDrawer()'>"+ic("menu",21,"#fff")+"</button>"+
+    "<div class='brand'>"+ic("book",17,"var(--gold)")+"<span>"+clubName+"</span></div>"+
+    "<button onclick='App.openAccount()' style='position:relative;'>"+ic("user",21,"#fff")+(hasOverdue()?"<span class='dot-red'></span>":"")+"</button>"+
+  "</div></div>";
+}
+
+function renderDrawer(){
+  var open = S.drawerOpen;
+  return "<div class='overlay "+(open?"open":"")+"' onclick='App.closeDrawer()'></div>"+
+  "<div class='drawer "+(open?"open":"")+"'>"+
+    "<div class='drawer-head'><span>Menu</span><button onclick='App.closeDrawer()'>"+ic("close",20)+"</button></div>"+
+    "<button class='drawer-row' onclick=\"App.nav('home')\"><span class='ic'>"+ic("book",18,"var(--ember)")+"</span>Home</button>"+
+    "<button class='drawer-row' onclick=\"App.nav('events')\"><span class='ic'>"+ic("calendar",18,"var(--ember)")+"</span>Events</button>"+
+    "<button class='drawer-row' onclick=\"App.nav('ideas')\"><span class='ic'>"+ic("bulb",18,"var(--ember)")+"</span>Share Your Idea for Event</button>"+
+    "<button class='drawer-row' onclick=\"App.nav('volunteer')\"><span class='ic'>"+ic("heart",18,"var(--ember)")+"</span>Volunteer Request</button>"+
+    "<button class='drawer-row' onclick=\"App.nav('donate')\"><span class='ic'>"+ic("gift",18,"var(--ember)")+"</span>Donate Book</button>"+
+    "<button class='drawer-row' onclick=\"App.nav('projects')\"><span class='ic'>"+ic("flag",18,"var(--ember)")+"</span>Running Projects</button>"+
+  "</div>";
+}
+
+function renderAccountDrawer(){
+  var open = S.accountOpen, u = currentUser();
+  var staffRow = (u.role==="admin"||u.role==="super_admin")
+    ? "<button class='drawer-row' onclick=\"App.nav('"+(u.role==="super_admin"?"superadmin":"admin")+"')\"><span class='ic'>"+ic("shield",18,"var(--ember)")+"</span>"+(u.role==="super_admin"?"Super Admin Dashboard":"Admin Dashboard")+"</button>"
+    : "";
+  return "<div class='overlay "+(open?"open":"")+"' onclick='App.closeAccount()'></div>"+
+  "<div class='drawer right "+(open?"open":"")+"'>"+
+    "<div class='drawer-head'><span>My Account</span><button onclick='App.closeAccount()'>"+ic("close",20)+"</button></div>"+
+    "<div style='padding:0 10px 12px;border-bottom:1px solid var(--parchment-deep);margin-bottom:8px;'>"+
+      "<p style='font-weight:700;font-size:13.5px;margin:0;'>"+esc(u.name)+"</p>"+
+      "<p style='font-size:11.5px;opacity:.6;margin:2px 0 0;'>"+ROLE_LABEL[u.role]+" &middot; "+esc(u.department)+"</p>"+
+    "</div>"+
+    "<button class='drawer-row' onclick=\"App.nav('profile')\"><span class='ic'>"+ic("user",18,"var(--ember)")+"</span>Personal Details</button>"+
+    "<button class='drawer-row' onclick=\"App.nav('records')\"><span class='ic'>"+ic("clipboard",18,"var(--ember)")+"</span>My Book Record"+(hasOverdue()?"<span class='dot-red' style='right:12px;top:50%;transform:translateY(-50%);'></span>":"")+"</button>"+
+    staffRow+
+    "<hr class='drawer-sep'>"+
+    "<button class='drawer-row' onclick='App.logout()'><span class='ic'>"+ic("logout",18,"var(--ember)")+"</span>Log Out</button>"+
+  "</div>";
+}
+
+function renderView(){
+  switch(S.view){
+    case "home": return renderHome();
+    case "events": return renderEvents();
+    case "ideas": return renderIdeas();
+    case "volunteer": return renderVolunteer();
+    case "donate": return renderDonate();
+    case "projects": return renderProjectsView();
+    case "profile": return renderProfile();
+    case "records": return renderRecords();
+    case "bookDetail": return renderBookDetailPage();
+    case "eventDetail": return renderEventDetailPage();
+    case "projectDetail": return renderProjectDetailPage();
+    case "admin": case "superadmin":
+      var u = currentUser();
+      if (u.role==="admin"||u.role==="super_admin") return renderAdmin();
+      return "";
+    default: return renderHome();
+  }
+}
+
+/* ================= HOME ================= */
+function renderHome(){
+  var events = S.events.filter(function(e){return e.status==="published";});
+  var html = "";
+  if (events.length){
+    var i = S.eventIdx % events.length;
+    var ev = events[i];
+    html += "<div class='poster'>"+
+      "<img src='"+posterSrc(ev)+"' alt='' style='cursor:pointer;' onclick=\"App.openEventDetail('"+ev.id+"')\">"+
+      "<div class='pinfo'><h3>"+esc(ev.title)+"</h3>"+
+      "<div class='meta'><span>"+ic("calendar",12,"#fff")+" "+fmtDate(ev.date)+"</span><span>"+ic("clock",12,"#fff")+" "+esc(ev.time)+"</span><span>"+ic("pin",12,"#fff")+" "+esc(ev.location)+"</span></div>"+
+      "<p style='font-size:13px;opacity:.9;margin:6px 0 0;'>"+esc(ev.description)+"</p></div>"+
+      (events.length>1 ? "<div class='poster-nav'><button onclick='App.eventPrev()'>"+ic("chevLeft",16)+"</button><button onclick='App.eventNext()'>"+ic("chevRight",16)+"</button></div>" : "")+
+    "</div>"+
+    (events.length>1 ? "<div class='dots'>"+events.map(function(_,idx){return "<span class='"+(idx===i?"on":"")+"'></span>";}).join("")+"</div>" : "");
+  }
+
+  html += "<h2 class='section'>"+ic("book",19,"var(--ember)")+"Library</h2>";
+  html += "<div class='search-row'>"+
+    "<div class='search-box'><span class='ic'>"+ic("search",15)+"</span><input id='bookSearch' placeholder='Search title, author, or ID' value='"+esc(S.bookQuery)+"' oninput='App.onBookSearch(this.value)'></div>"+
+    renderCategorySelect()+
+  "</div>";
+  html += "<div id='bookGrid'>"+renderBookGrid()+"</div>";
+  return html;
+}
+
+function renderCategorySelect(){
+  var cats = ["All"].concat(uniq(S.books.map(function(b){return b.category;}).filter(Boolean)));
+  return "<select onchange='App.onBookCategory(this.value)'>"+cats.map(function(c){return "<option "+(c===S.bookCategory?"selected":"")+">"+esc(c)+"</option>";}).join("")+"</select>";
+}
+function uniq(arr){ var seen={}, out=[]; arr.forEach(function(x){ if(!seen[x]){seen[x]=1;out.push(x);} }); return out; }
+
+function renderBookGrid(){
+  var q = (S.bookQuery||"").toLowerCase();
+  var filtered = S.books.filter(function(b){
+    var catOk = S.bookCategory==="All" || b.category===S.bookCategory;
+    var qOk = !q || b.title.toLowerCase().indexOf(q)>=0 || b.author.toLowerCase().indexOf(q)>=0 || b.bookId.toLowerCase().indexOf(q)>=0;
+    return catOk && qOk;
+  });
+  if (!filtered.length) return "<div class='empty'>No books match your search.</div>";
+  return "<div class='grid-books'>"+filtered.map(function(b){
+    return "<div class='book-card'>"+
+      "<img src='"+coverSrc(b)+"' loading='lazy' style='cursor:pointer;' onclick=\"App.openBookDetail('"+b.id+"')\">"+
+      "<div class='bc-body'>"+
+        "<div class='bc-title'>"+esc(b.title)+"</div>"+
+        "<div class='bc-author'>"+esc(b.author)+"</div>"+
+        "<div class='bc-id'>"+esc(b.bookId)+"</div>"+
+        "<div style='margin-top:6px;'><span class='badge "+(b.availableQuantity>0?"badge-green":"badge-red")+"'>"+(b.availableQuantity>0?"Available ("+b.availableQuantity+")":"Borrowed")+"</span></div>"+
+        (b.availableQuantity>0 ? "<button class='btn btn-primary btn-sm btn-block' style='margin-top:7px;' onclick=\"App.openBorrowConfirm('"+b.id+"')\">Borrow</button>" : "")+
+      "</div>"+
+    "</div>";
+  }).join("")+"</div>";
+}
+
+/* ================= EVENTS ================= */
+function renderEvents(){
+  var now = Date.now();
+  var pub = S.events.filter(function(e){return e.status==="published";});
+  var upcoming = pub.filter(function(e){return new Date(e.date).getTime()>=now;});
+  var past = pub.filter(function(e){return new Date(e.date).getTime()<now;});
+  function card(ev){
+    return "<div class='card' style='overflow:hidden;margin-bottom:10px;'>"+
+      "<img src='"+posterSrc(ev)+"' style='width:100%;height:130px;object-fit:cover;display:block;cursor:pointer;' onclick=\"App.openEventDetail('"+ev.id+"')\">"+
+      "<div style='padding:11px;'>"+
+        "<p style='font-family:var(--font-display);font-weight:700;margin:0;'>"+esc(ev.title)+"</p>"+
+        "<div style='display:flex;flex-wrap:wrap;gap:10px;font-size:11px;opacity:.65;margin:5px 0;'>"+
+          "<span>"+ic("calendar",12)+" "+fmtDate(ev.date)+"</span><span>"+ic("clock",12)+" "+esc(ev.time)+"</span><span>"+ic("pin",12)+" "+esc(ev.location)+"</span>"+
+        "</div>"+
+        "<p style='font-size:13px;opacity:.8;margin:0;'>"+esc(ev.description)+"</p>"+
+      "</div></div>";
+  }
+  return "<h2 class='section'>"+ic("calendar",19,"var(--ember)")+"Upcoming Events</h2>"+
+    (upcoming.length ? upcoming.map(card).join("") : "<div class='empty'>No upcoming events right now.</div>")+
+    "<h2 class='section' style='margin-top:20px;'>"+ic("clock",19,"var(--ember)")+"Previous Events</h2>"+
+    (past.length ? past.map(card).join("") : "<div class='empty'>No past events yet.</div>");
+}
+
+/* ================= IDEA / VOLUNTEER / DONATE ================= */
+function renderIdeas(){
+  return "<h2 class='section'>"+ic("bulb",19,"var(--ember)")+"Share Your Idea for Event</h2>"+
+    "<div style='max-width:420px;'>"+
+    "<label class='field'><span>Suggested Event Title</span><input id='idea-title'></label>"+
+    "<label class='field'><span>Description</span><textarea id='idea-desc' rows='3'></textarea></label>"+
+    "<label class='field'><span>Suggested Date (optional)</span><input id='idea-date' type='date'></label>"+
+    "<label class='field'><span>Additional Message (optional)</span><textarea id='idea-msg' rows='2'></textarea></label>"+
+    "<button class='btn btn-primary btn-block' onclick='App.submitIdea()'>Submit Idea</button>"+
+    "</div>";
+}
+function renderVolunteer(){
+  var u = currentUser();
+  var opts = S.events.map(function(e){return "<option value='"+e.id+"'>"+esc(e.title)+"</option>";}).join("");
+  return "<h2 class='section'>"+ic("heart",19,"var(--ember)")+"Volunteer Request</h2>"+
+    "<div style='max-width:420px;'>"+
+    "<label class='field'><span>Department</span><input id='vol-dept' value='"+esc(u.department)+"'></label>"+
+    "<label class='field'><span>Semester</span><input id='vol-sem' value='"+esc(u.semester)+"'></label>"+
+    "<label class='field'><span>Contact Number</span><input id='vol-contact' value='"+esc(u.contact)+"'></label>"+
+    "<label class='field'><span>Event</span><select id='vol-event'>"+opts+"</select></label>"+
+    "<label class='field'><span>Message</span><textarea id='vol-msg' rows='3'></textarea></label>"+
+    "<button class='btn btn-primary btn-block' onclick='App.submitVolunteer()'>Submit Request</button>"+
+    "</div>";
+}
+function renderDonate(){
+  return "<h2 class='section'>"+ic("gift",19,"var(--ember)")+"Donate a Book</h2>"+
+    "<div class='card' style='max-width:420px;padding:18px;'>"+
+    "<p style='font-size:13px;opacity:.8;margin:0 0 10px;'>Have books to give the club? Reach out and we'll arrange pickup or drop-off.</p>"+
+    "<p style='font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.5;margin:0 0 3px;'>Contact</p>"+
+    "<p style='font-family:var(--font-display);font-size:20px;font-weight:700;margin:0;'>"+esc(S.settings.donationContact)+"</p>"+
+    "</div>";
+}
+
+/* ================= RUNNING PROJECTS ================= */
+function renderProjectsView(){
+  var pub = S.projects.filter(function(p){return p.status==="published";});
+  var html = "<h2 class='section'>"+ic("flag",19,"var(--ember)")+"Running Projects</h2>";
+  if (!pub.length) return html + "<div class='empty'>No projects are running right now.</div>";
+  html += pub.map(function(p){
+    return "<div class='card' style='overflow:hidden;margin-bottom:10px;'>"+
+      "<img src='"+posterSrc(p)+"' style='width:100%;height:130px;object-fit:cover;display:block;cursor:pointer;' onclick=\"App.openProjectDetail('"+p.id+"')\">"+
+      "<div style='padding:11px;'>"+
+        "<p style='font-family:var(--font-display);font-weight:700;margin:0;'>"+esc(p.title)+"</p>"+
+        "<p style='font-size:13px;opacity:.8;margin:6px 0 8px;'>"+esc(p.description)+"</p>"+
+        "<p style='font-size:11.5px;opacity:.6;margin:0;'>Interested in joining? Contact the coordinator: <b style='opacity:1;'>"+esc(p.coordinatorNumber)+"</b></p>"+
+      "</div></div>";
+  }).join("");
+  return html;
+}
+
+/* ================= DETAIL PAGES ================= */
+function renderBookDetailPage(){
+  var book = S.books.filter(function(x){return x.id===S.detailId;})[0];
+  if (!book) return "<div class='empty'>This book is no longer available.</div>";
+  return "<button class='link-btn' style='width:auto;text-decoration:none;opacity:.8;font-weight:700;margin:10px 0;display:flex;align-items:center;gap:5px;' onclick='App.closeDetail()'>"+ic("chevLeft",16)+" Back</button>"+
+    "<div style='width:100%;height:320px;background:var(--parchment-deep);border-radius:16px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;'>"+
+      "<img src='"+coverSrc(book)+"' style='width:100%;height:100%;object-fit:contain;'>"+
+    "</div>"+
+    "<h2 style='font-family:var(--font-display);font-size:23px;margin:0 0 4px;'>"+esc(book.title)+"</h2>"+
+    "<p style='font-size:14px;opacity:.7;margin:0 0 12px;'>"+esc(book.author)+"</p>"+
+    "<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;'>"+
+      "<span class='badge badge-blue'>"+esc(book.category)+"</span>"+
+      "<span class='badge badge-gray' style='font-family:var(--font-mono);'>"+esc(book.bookId)+"</span>"+
+      "<span class='badge "+(book.availableQuantity>0?"badge-green":"badge-red")+"'>"+(book.availableQuantity>0?"Available ("+book.availableQuantity+"/"+book.quantity+")":"Borrowed (0/"+book.quantity+")")+"</span>"+
+    "</div>"+
+    (book.availableQuantity>0
+      ? "<button class='btn btn-primary btn-block' style='max-width:320px;' onclick=\"App.openBorrowConfirm('"+book.id+"')\">Borrow</button>"
+      : "<p style='font-size:13px;opacity:.6;margin:0;'>All copies are currently borrowed. Check back later or ask the library about a hold.</p>");
+}
+
+function renderEventDetailPage(){
+  var ev = S.events.filter(function(x){return x.id===S.detailId;})[0];
+  if (!ev) return "<div class='empty'>This event is no longer available.</div>";
+  return "<button class='link-btn' style='width:auto;text-decoration:none;opacity:.8;font-weight:700;margin:10px 0;display:flex;align-items:center;gap:5px;' onclick='App.closeDetail()'>"+ic("chevLeft",16)+" Back</button>"+
+    "<div style='width:100%;height:280px;background:var(--parchment-deep);border-radius:16px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;'>"+
+      "<img src='"+posterSrc(ev)+"' style='width:100%;height:100%;object-fit:contain;'>"+
+    "</div>"+
+    "<h2 style='font-family:var(--font-display);font-size:23px;margin:0 0 8px;'>"+esc(ev.title)+"</h2>"+
+    "<div style='display:flex;flex-wrap:wrap;gap:14px;font-size:13px;opacity:.7;margin-bottom:14px;'>"+
+      "<span>"+ic("calendar",14)+" "+fmtDate(ev.date)+"</span>"+
+      "<span>"+ic("clock",14)+" "+esc(ev.time)+"</span>"+
+      "<span>"+ic("pin",14)+" "+esc(ev.location)+"</span>"+
+    "</div>"+
+    "<p style='font-size:14.5px;opacity:.85;margin:0;line-height:1.5;'>"+esc(ev.description)+"</p>";
+}
+
+function renderProjectDetailPage(){
+  var p = S.projects.filter(function(x){return x.id===S.detailId;})[0];
+  if (!p) return "<div class='empty'>This project is no longer listed.</div>";
+  return "<button class='link-btn' style='width:auto;text-decoration:none;opacity:.8;font-weight:700;margin:10px 0;display:flex;align-items:center;gap:5px;' onclick='App.closeDetail()'>"+ic("chevLeft",16)+" Back</button>"+
+    "<div style='width:100%;height:280px;background:var(--parchment-deep);border-radius:16px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;'>"+
+      "<img src='"+posterSrc(p)+"' style='width:100%;height:100%;object-fit:contain;'>"+
+    "</div>"+
+    "<h2 style='font-family:var(--font-display);font-size:23px;margin:0 0 10px;'>"+esc(p.title)+"</h2>"+
+    "<p style='font-size:14.5px;opacity:.85;margin:0 0 16px;line-height:1.5;'>"+esc(p.description)+"</p>"+
+    "<div class='card' style='padding:14px;'>"+
+      "<p style='font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.5;margin:0 0 3px;'>Interested in joining? Contact the coordinator</p>"+
+      "<p style='font-family:var(--font-display);font-size:19px;font-weight:700;margin:0;'>"+esc(p.coordinatorNumber)+"</p>"+
+    "</div>";
+}
+
+/* ================= PROFILE / RECORDS ================= */
+function renderProfile(){
+  var u = currentUser();
+  var isStaff = u.role==="admin" || u.role==="super_admin";
+  if (!isStaff){
+    return "<h2 class='section'>"+ic("user",19,"var(--ember)")+"Personal Details</h2>"+
+      "<div style='max-width:420px;'>"+
+      "<label class='field'><span>Name</span><input id='pf-name' value='"+esc(u.name)+"'></label>"+
+      "<label class='field'><span>Department</span><input id='pf-dept' value='"+esc(u.department)+"'></label>"+
+      "<label class='field'><span>Semester</span><input id='pf-sem' value='"+esc(u.semester)+"'></label>"+
+      "<label class='field'><span>Contact Number</span><input id='pf-contact' value='"+esc(u.contact)+"'></label>"+
+      "<label class='field'><span>Account Type</span><input value='"+ROLE_LABEL[u.role]+"' disabled></label>"+
+      "<button class='btn btn-primary btn-block' onclick='App.saveProfile()'>Save Changes</button>"+
+      "</div>";
+  }
+  var semRow = u.role==="admin" ? "<label class='field'><span>Semester</span><input id='pf-sem' value='"+esc(u.semester||"")+"'></label>" : "";
+  return "<h2 class='section'>"+ic("user",19,"var(--ember)")+"Personal Details</h2>"+
+    "<div style='max-width:420px;'>"+
+    "<label class='field'><span>Name</span><input id='pf-name' value='"+esc(u.name)+"'></label>"+
+    "<label class='field'><span>Personal Contact Number</span><input id='pf-personal-contact' value='"+esc(u.personalContact||"")+"' placeholder='Different from your login number'></label>"+
+    "<label class='field'><span>Department</span><input id='pf-dept' value='"+esc(u.department)+"'></label>"+
+    semRow+
+    "<label class='field'><span>Account Type</span><input value='"+ROLE_LABEL[u.role]+"' disabled></label>"+
+    "<p style='font-size:11px;opacity:.5;margin:-6px 0 12px;'>Your login contact number and PIN can't be changed here.</p>"+
+    "<button class='btn btn-primary btn-block' onclick='App.saveStaffProfile()'>Save Changes</button>"+
+    "</div>";
+}
+
+function renderRecords(){
+  var borrows = S.myBorrows;
+  if (!borrows.length) return "<h2 class='section'>"+ic("clipboard",19,"var(--ember)")+"My Book Record</h2><div class='empty'>You haven't borrowed any books yet.</div>";
+  var toneMap = {gray:"badge-gray", red:"badge-red", amber:"badge-amber", green:"badge-green"};
+  return "<h2 class='section'>"+ic("clipboard",19,"var(--ember)")+"My Book Record</h2>"+
+    borrows.map(function(b){
+      var d = borrowDisplay(b);
+      var recordCover = b.cover ? resolveMediaUrl(b.cover) : placeholderCover(b.bookTitle, 0);
+      return "<div class='list-row' style='align-items:flex-start;'>"+
+        "<img src='"+recordCover+"'>"+
+        "<div class='grow'>"+
+          "<div class='name'>"+esc(b.bookTitle||"Unknown book")+"</div>"+
+          "<div class='sub' style='font-family:var(--font-mono);'>"+esc(b.bookRef||"")+"</div>"+
+          "<div class='sub'>Borrowed "+fmtDate(b.borrowedAt)+" &middot; Due "+fmtDate(b.dueAt)+"</div>"+
+          (b.returnedAt ? "<div class='sub'>Returned "+fmtDate(b.returnedAt)+(b.receivedByName?" &middot; received by "+esc(b.receivedByName):"")+"</div>" : "")+
+          "<span class='badge "+toneMap[d.tone]+"' style='margin-top:4px;display:inline-block;'>"+esc(d.label)+"</span>"+
+          (!b.returnedAt
+            ? "<button class='btn btn-outline btn-sm' style='margin-top:8px;display:block;' onclick=\"App.openReturnPicker('"+b.id+"')\">Mark as Returned</button>"
+            : "<button class='link-btn' style='width:auto;color:#dc2626;font-size:11px;margin-top:6px;' onclick=\"App.deleteRecord('"+b.id+"')\">Delete this record</button>"+
+              "<p style='font-size:10px;opacity:.45;margin:3px 0 0;'>Returned records are removed automatically after 3 days.</p>")+
+        "</div></div>";
+    }).join("");
+}
+
+/* ================= ADMIN DASHBOARD ================= */
+function renderAdmin(){
+  var u = currentUser(), isSuper = u.role==="super_admin";
+  var tabs = isSuper
+    ? [["overview","Overview","grid"],["users","Users","users"],["admins","Admins","shield"],["books","Books","book"],["events","Events","calendar"],["projects","Projects","flag"],["requests","Requests","clipboard"],["returns","Returns","scroll"],["audit","Audit Log","scroll"],["settings","Settings","settings"]]
+    : [["overview","Overview","grid"],["users","Users","users"],["books","Books","book"],["events","Events","calendar"],["projects","Projects","flag"],["requests","Requests","clipboard"],["returns","Returns","scroll"]];
+  var html = "<h2 class='section'>"+ic("shield",19,"var(--ember)")+(isSuper?"Super Admin Dashboard":"Admin Dashboard")+"</h2>";
+  html += "<div class='tabs-scroll'>"+tabs.map(function(t){
+    return "<button class='pill "+(S.adminTab===t[0]?"active":"")+"' onclick=\"App.setAdminTab('"+t[0]+"')\">"+ic(t[2],13)+" "+t[1]+"</button>";
+  }).join("")+"</div>";
+  html += "<div id='adminBody'>"+renderAdminBodyLoading()+"</div>";
+  return html;
+}
+
+// The admin tab body is loaded asynchronously (each tab fetches its own
+// data fresh from the server on open), so this shows a lightweight
+// placeholder synchronously and App.setAdminTab() replaces it once data
+// arrives - keeping the render() function itself synchronous throughout.
+function renderAdminBodyLoading(){
+  return "<p style='font-size:12px;opacity:.5;padding:20px 0;text-align:center;'>Loading...</p>";
+}
+
+function renderOverviewTab(){
+  var s = S.stats;
+  if (!s) return renderAdminBodyLoading();
+  var stats = [
+    ["Total Users", s.totalUsers], ["Students", s.students], ["Teachers", s.teachers], ["Admins", s.admins],
+    ["Total Books", s.totalBooks], ["Available", s.availableBooks], ["Borrowed", s.borrowed], ["Overdue", s.overdue],
+    ["Upcoming Events", s.upcomingEvents], ["Pending Ideas", s.pendingIdeas],
+    ["Pending Volunteers", s.pendingVolunteers], ["Pending Donations", s.pendingDonations]
+  ];
+  return "<div class='stats-grid'>"+stats.map(function(x){return "<div class='stat'><div class='num'>"+x[1]+"</div><div class='lab'>"+x[0]+"</div></div>";}).join("")+"</div>";
+}
+
+function renderUsersTab(){
+  var list = S.adminUsers;
+  var html = "<div class='search-row'>"+
+    "<div class='search-box'><span class='ic'>"+ic("search",15)+"</span><input placeholder='Search users' value='"+esc(S.usersQuery)+"' oninput='App.onUsersSearch(this.value)'></div>"+
+    "<select onchange='App.onUsersFilter(this.value)'>"+["All","Student","Teacher"].map(function(o){return "<option "+(o===S.usersFilter?"selected":"")+">"+o+"</option>";}).join("")+"</select>"+
+  "</div><div id='usersList'>";
+  html += list.length ? list.map(function(u){
+    return "<div class='list-row' style='align-items:center;'>"+
+      "<div class='grow' style='cursor:pointer;' onclick=\"App.openUserDetail('"+u.id+"')\">"+
+        "<div class='name'>"+esc(u.name)+" <span style='font-weight:400;opacity:.5;font-size:10.5px;text-transform:capitalize;'>&middot; "+u.role+"</span></div>"+
+        "<div class='sub'>"+esc(u.department)+" &middot; Sem "+esc(u.semester)+" &middot; "+esc(u.contact)+"</div>"+
+      "</div>"+
+      "<span class='badge "+(u.status==="active"?"badge-green":"badge-red")+"'>"+u.status+"</span>"+
+      "<button class='link-btn' style='width:auto;margin:0 0 0 8px;font-size:11px;' onclick=\"App.toggleUserStatus('"+u.id+"')\">"+(u.status==="active"?"Disable":"Enable")+"</button>"+
+    "</div>";
+  }).join("") : "<div class='empty'>No users found.</div>";
+  html += "</div>";
+  if (S.userDetail) html += renderUserDetailModal();
+  return html;
+}
+
+function renderUserDetailModal(){
+  var u = S.adminUsers.filter(function(x){return x.id===S.userDetail;})[0];
+  if (!u) return "";
+  var recs = S.userDetailBorrows;
+  return "<div class='modal-overlay' onclick='App.closeUserDetail(event)'>"+
+    "<div class='modal wide' onclick='event.stopPropagation()'>"+
+      "<h3>"+esc(u.name)+"'s Borrowing History</h3>"+
+      "<div style='max-height:280px;overflow-y:auto;'>"+
+      (recs.length ? recs.map(function(b){
+        var d = borrowDisplay({returnedAt:b.returned_at, dueAt:b.due_at});
+        return "<div style='font-size:13px;border-bottom:1px solid var(--parchment-deep);padding:7px 0;'><p style='margin:0;font-weight:600;'>"+esc(b.book_title||"")+"</p><p style='margin:2px 0 0;font-size:11px;opacity:.6;'>Borrowed "+fmtDate(b.borrowed_at)+" &middot; "+esc(d.label)+"</p></div>";
+      }).join("") : "<p style='font-size:13px;opacity:.5;'>No borrowing history.</p>")+
+      "</div>"+
+    "</div></div>";
+}
+
+function renderAdminsTab(){
+  var admins = S.admins;
+  var maxAdmins = (S.stats && S.stats.max) || 5;
+  return "<p style='font-size:11.5px;opacity:.6;margin-bottom:10px;'>"+admins.length+" / "+maxAdmins+" admin seats used.</p>"+
+    "<div class='card' style='padding:12px;margin-bottom:14px;'>"+
+      "<p style='font-size:13px;font-weight:700;margin:0 0 8px;display:flex;align-items:center;gap:5px;'>"+ic("plus",14)+"New Admin</p>"+
+      "<div class='grid2'>"+
+        "<label class='field'><span>Name</span><input id='adm-name'></label>"+
+        "<label class='field'><span>Department</span><input id='adm-dept'></label>"+
+        "<label class='field'><span>Contact</span><input id='adm-contact'></label>"+
+        "<label class='field'><span>PIN</span><input id='adm-pin' type='password'></label>"+
+      "</div>"+
+      "<button class='btn btn-dark btn-block' onclick='App.createAdmin()'>Create Admin</button>"+
+    "</div>"+
+    admins.map(function(a){
+      return "<div class='list-row'>"+
+        "<div class='grow'><div class='name'>"+esc(a.name)+"</div><div class='sub'>"+esc(a.department)+" &middot; "+esc(a.contact)+"</div></div>"+
+        "<span class='badge "+(a.status==="active"?"badge-green":"badge-red")+"'>"+a.status+"</span>"+
+        "<button class='link-btn' style='width:auto;margin:0 6px;font-size:11px;' onclick=\"App.toggleAdminStatus('"+a.id+"')\">"+(a.status==="active"?"Disable":"Enable")+"</button>"+
+        "<button style='background:none;border:none;color:#dc2626;' onclick=\"App.removeAdmin('"+a.id+"')\">"+ic("trash",15)+"</button>"+
+      "</div>";
+    }).join("");
+}
+
+/* ================= BOOKS TAB ================= */
+function renderBooksTab(){
+  var filtered = S.books.filter(function(b){
+    if (S.booksFilter==="Available") return b.availableQuantity>0;
+    if (S.booksFilter==="Borrowed") return b.availableQuantity<b.quantity;
+    return true;
+  });
+  var html = "<div class='search-row'>"+
+    "<select onchange='App.onBooksFilter(this.value)'>"+["All","Available","Borrowed"].map(function(o){return "<option "+(o===S.booksFilter?"selected":"")+">"+o+"</option>";}).join("")+"</select>"+
+    "<button class='btn btn-dark btn-sm' style='margin-left:auto;' onclick='App.openBookModal(null)'>"+ic("plus",13,"#fff")+" Add Book</button>"+
+  "</div><div id='booksList'>";
+  html += filtered.length ? filtered.map(function(b){
+    return "<div class='list-row'>"+
+      "<img src='"+coverSrc(b)+"'>"+
+      "<div class='grow'><div class='name'>"+esc(b.title)+"</div><div class='sub'>"+esc(b.author)+" &middot; "+esc(b.category)+" &middot; "+b.availableQuantity+"/"+b.quantity+" available</div></div>"+
+      "<button style='background:none;border:none;' onclick=\"App.openBookModal('"+b.id+"')\">"+ic("pencil",15)+"</button>"+
+      "<button style='background:none;border:none;color:#dc2626;' onclick=\"App.archiveBook('"+b.id+"')\">"+ic("trash",15)+"</button>"+
+      (b.availableQuantity<b.quantity ? "<button class='link-btn' style='width:auto;color:var(--moss);font-size:11px;font-weight:700;' onclick=\"App.markBookReturned('"+b.id+"')\">Mark Returned</button>" : "")+
+    "</div>";
+  }).join("") : "<div class='empty'>No books in this view.</div>";
+  html += "</div>";
+  if (S.modal && S.modal.type==="book") html += renderBookModal();
+  return html;
+}
+
+function renderBookModal(){
+  var editing = S.modal.payload;
+  var coverPreview = S.tempImage || (editing ? coverSrc(editing) : placeholderCover("New Book", Math.floor(Math.random()*360)));
+  return "<div class='modal-overlay' onclick='App.closeModal(event)'>"+
+    "<div class='modal' onclick='event.stopPropagation()'>"+
+      "<h3>"+(editing?"Edit Book":"Add Book")+"</h3>"+
+      "<div class='field'><span>Book Cover</span>"+
+        "<div class='cover-upload'><img id='coverPreview' src='"+coverPreview+"'>"+
+          "<div><label class='upload-label' for='coverFile'>Choose Image</label>"+
+          "<input id='coverFile' type='file' accept='image/*' style='display:none;' onchange='App.onImageFile(event, \"coverPreview\")'>"+
+          "<p style='font-size:10px;opacity:.5;margin-top:5px;'>JPG, PNG, or WEBP &middot; up to 1.5MB</p></div></div>"+
+      "</div>"+
+      "<label class='field'><span>Book ID</span><input id='bk-id' value='"+(editing?esc(editing.bookId):"")+"'></label>"+
+      "<label class='field'><span>Title</span><input id='bk-title' value='"+(editing?esc(editing.title):"")+"'></label>"+
+      "<label class='field'><span>Author</span><input id='bk-author' value='"+(editing?esc(editing.author):"")+"'></label>"+
+      "<label class='field'><span>Category</span><input id='bk-cat' value='"+(editing?esc(editing.category):"")+"'></label>"+
+      "<label class='field'><span>Quantity</span><input id='bk-qty' type='number' min='1' value='"+(editing?editing.quantity:1)+"'></label>"+
+      "<button class='btn btn-primary btn-block' id='modalSaveBtn' onclick='App.saveBook()'>Save</button>"+
+    "</div></div>";
+}
+
+/* ================= EVENTS TAB ================= */
+function renderEventsTab(){
+  var html = "<button class='btn btn-dark btn-sm' style='margin:0 0 12px auto;display:flex;' onclick='App.openEventModal(null)'>"+ic("plus",13,"#fff")+" New Event</button>";
+  html += S.events.map(function(e){
+    return "<div class='list-row'>"+
+      "<img src='"+posterSrc(e)+"' style='width:56px;height:40px;object-fit:cover;border-radius:6px;'>"+
+      "<div class='grow'><div class='name'>"+esc(e.title)+"</div><div class='sub'>"+fmtDate(e.date)+" &middot; "+esc(e.location)+"</div></div>"+
+      "<span class='badge "+(e.status==="published"?"badge-green":"badge-gray")+"'>"+e.status+"</span>"+
+      "<button class='link-btn' style='width:auto;font-size:11px;margin:0 4px;' onclick=\"App.toggleEventPublish('"+e.id+"')\">"+(e.status==="published"?"Unpublish":"Publish")+"</button>"+
+      "<button style='background:none;border:none;' onclick=\"App.openEventModal('"+e.id+"')\">"+ic("pencil",15)+"</button>"+
+      "<button style='background:none;border:none;color:#dc2626;' onclick=\"App.deleteEvent('"+e.id+"')\">"+ic("trash",15)+"</button>"+
+    "</div>";
+  }).join("");
+  if (S.modal && S.modal.type==="event") html += renderEventModal();
+  return html;
+}
+
+function renderEventModal(){
+  var editing = S.modal.payload;
+  var preview = S.tempImage || (editing ? posterSrc(editing) : placeholderPoster("New Event", Math.floor(Math.random()*360)));
+  return "<div class='modal-overlay' onclick='App.closeModal(event)'>"+
+    "<div class='modal' onclick='event.stopPropagation()'>"+
+      "<h3>"+(editing?"Edit Event":"New Event")+"</h3>"+
+      "<div class='field poster-upload'><span>Event Poster</span>"+
+        "<img id='posterPreview' src='"+preview+"'>"+
+        "<label class='upload-label' for='posterFile'>Choose Image</label>"+
+        "<input id='posterFile' type='file' accept='image/*' style='display:none;' onchange='App.onImageFile(event, \"posterPreview\")'>"+
+        "<p style='font-size:10px;opacity:.5;margin-top:5px;'>JPG, PNG, or WEBP &middot; up to 1.5MB</p>"+
+      "</div>"+
+      "<label class='field'><span>Title</span><input id='ev-title' value='"+(editing?esc(editing.title):"")+"'></label>"+
+      "<label class='field'><span>Description</span><textarea id='ev-desc' rows='3'>"+(editing?esc(editing.description):"")+"</textarea></label>"+
+      "<label class='field'><span>Date</span><input id='ev-date' type='date' value='"+(editing?editing.date:"")+"'></label>"+
+      "<label class='field'><span>Time</span><input id='ev-time' placeholder='5:30 PM' value='"+(editing?esc(editing.time):"")+"'></label>"+
+      "<label class='field'><span>Location</span><input id='ev-loc' value='"+(editing?esc(editing.location):"")+"'></label>"+
+      "<button class='btn btn-primary btn-block' id='modalSaveBtn' onclick='App.saveEvent()'>Save</button>"+
+    "</div></div>";
+}
+
+/* ================= PROJECTS TAB ================= */
+function renderProjectsTab(){
+  var html = "<button class='btn btn-dark btn-sm' style='margin:0 0 12px auto;display:flex;' onclick='App.openProjectModal(null)'>"+ic("plus",13,"#fff")+" New Project</button>";
+  if (!S.projects.length) return html + "<div class='empty'>No projects yet.</div>";
+  html += S.projects.map(function(p){
+    return "<div class='list-row'>"+
+      "<img src='"+posterSrc(p)+"' style='width:56px;height:40px;object-fit:cover;border-radius:6px;'>"+
+      "<div class='grow'><div class='name'>"+esc(p.title)+"</div><div class='sub'>Coordinator: "+esc(p.coordinatorNumber)+"</div></div>"+
+      "<span class='badge "+(p.status==="published"?"badge-green":"badge-gray")+"'>"+p.status+"</span>"+
+      "<button class='link-btn' style='width:auto;font-size:11px;margin:0 4px;' onclick=\"App.toggleProjectPublish('"+p.id+"')\">"+(p.status==="published"?"Unpublish":"Publish")+"</button>"+
+      "<button style='background:none;border:none;' onclick=\"App.openProjectModal('"+p.id+"')\">"+ic("pencil",15)+"</button>"+
+      "<button style='background:none;border:none;color:#dc2626;' onclick=\"App.deleteProject('"+p.id+"')\">"+ic("trash",15)+"</button>"+
+    "</div>";
+  }).join("");
+  if (S.modal && S.modal.type==="project") html += renderProjectModal();
+  return html;
+}
+
+function renderProjectModal(){
+  var editing = S.modal.payload;
+  var preview = S.tempImage || (editing ? posterSrc(editing) : placeholderPoster("New Project", Math.floor(Math.random()*360)));
+  return "<div class='modal-overlay' onclick='App.closeModal(event)'>"+
+    "<div class='modal' onclick='event.stopPropagation()'>"+
+      "<h3>"+(editing?"Edit Project":"New Project")+"</h3>"+
+      "<div class='field poster-upload'><span>Project Image</span>"+
+        "<img id='posterPreview' src='"+preview+"'>"+
+        "<label class='upload-label' for='posterFile'>Choose Image</label>"+
+        "<input id='posterFile' type='file' accept='image/*' style='display:none;' onchange='App.onImageFile(event, \"posterPreview\")'>"+
+        "<p style='font-size:10px;opacity:.5;margin-top:5px;'>JPG, PNG, or WEBP &middot; up to 1.5MB</p>"+
+      "</div>"+
+      "<label class='field'><span>Title</span><input id='pj-title' value='"+(editing?esc(editing.title):"")+"'></label>"+
+      "<label class='field'><span>Description</span><textarea id='pj-desc' rows='3'>"+(editing?esc(editing.description):"")+"</textarea></label>"+
+      "<label class='field'><span>Coordinator Number</span><input id='pj-coord' value='"+(editing?esc(editing.coordinatorNumber):"")+"' placeholder='Shown to students who want to join'></label>"+
+      "<button class='btn btn-primary btn-block' id='modalSaveBtn' onclick='App.saveProject()'>Save</button>"+
+    "</div></div>";
+}
+
+/* ================= REQUESTS / RETURNS / AUDIT / SETTINGS TABS ================= */
+function renderRequestsTab(){
+  var kinds = ["ideas","volunteers","donations"];
+  var html = "<div class='tabs-scroll'>"+kinds.map(function(k){return "<button class='req-tabbtn "+(S.requestsTab===k?"on":"")+"' onclick=\"App.setRequestsTab('"+k+"')\">"+k+"</button>";}).join("")+"</div>";
+  var list = S.requestsList;
+  if (!list.length) return html + "<div class='empty'>No requests here yet.</div>";
+  html += list.map(function(r){
+    var statusBadge = r.status==="Pending"?"badge-amber":r.status==="Approved"?"badge-green":r.status==="Completed"?"badge-blue":"badge-red";
+    return "<div class='card' style='padding:11px;margin-bottom:8px;'>"+
+      "<div style='display:flex;justify-content:space-between;align-items:center;'>"+
+        "<p style='font-weight:700;font-size:13px;margin:0;'>"+esc(r.title||r.userName)+"</p>"+
+        "<span class='badge "+statusBadge+"'>"+r.status+"</span>"+
+      "</div>"+
+      "<p style='font-size:12px;opacity:.7;margin:5px 0 0;'>"+esc(r.description||r.message||"")+"</p>"+
+      "<p style='font-size:11px;opacity:.5;margin:4px 0 0;'>by "+esc(r.userName)+"</p>"+
+      (r.status==="Pending" ? "<div style='margin-top:7px;display:flex;gap:12px;'>"+
+        "<button class='link-btn' style='width:auto;color:var(--moss);font-weight:700;' onclick=\"App.updateRequest('"+r.id+"','Approved')\">Approve</button>"+
+        "<button class='link-btn' style='width:auto;color:#dc2626;font-weight:700;' onclick=\"App.updateRequest('"+r.id+"','Rejected')\">Reject</button>"+
+      "</div>" : "")+
+      (r.status==="Approved" ? "<button class='link-btn' style='width:auto;font-weight:700;margin-top:7px;' onclick=\"App.updateRequest('"+r.id+"','Completed')\">Mark Completed</button>" : "")+
+    "</div>";
+  }).join("");
+  return html;
+}
+
+function renderReturnsTab(){
+  var list = S.returnLogList;
+  var html = "<p style='font-size:11px;opacity:.5;margin-bottom:10px;'>Return history auto-clears 30 days after each entry.</p>";
+  if (!list.length) return html + "<div class='empty'>No returns logged yet.</div>";
+  html += "<div style='max-height:420px;overflow-y:auto;padding-right:2px;'>"+
+    list.map(function(r){
+      return "<div class='card' style='padding:10px 12px;margin-bottom:8px;font-size:12.5px;'>"+
+        "<p style='margin:0;'>\"<b>"+esc(r.bookTitle)+"</b>\" returned by <b>"+esc(r.userName)+"</b>, received by <b>"+esc(r.receivedByName)+"</b>, on "+fmtDate(r.returnedAt)+"</p>"+
+      "</div>";
+    }).join("")+
+  "</div>";
+  return html;
+}
+
+function renderAuditTab(){
+  var list = S.auditList;
+  if (!list.length) return "<div class='empty'>No actions logged yet.</div>";
+  return "<div style='max-height:460px;overflow-y:auto;padding-right:2px;'>"+list.map(function(a){
+    return "<div class='card' style='padding:9px 11px;margin-bottom:7px;font-size:12px;'>"+
+      "<p style='margin:0;'><b>"+esc(a.adminName)+"</b> &mdash; "+esc(a.action)+" <span style='opacity:.6;'>("+esc(a.target)+")</span></p>"+
+      "<p style='margin:3px 0 0;opacity:.5;font-family:var(--font-mono);font-size:10.5px;'>"+new Date(a.timestamp).toLocaleString()+"</p>"+
+    "</div>";
+  }).join("")+"</div>";
+}
+
+function renderSettingsTab(){
+  var s = S.settings;
+  return "<div style='max-width:420px;'>"+
+    "<label class='field'><span>Club Name</span><input id='st-name' value='"+esc(s.clubName)+"'></label>"+
+    "<label class='field'><span>Donation Contact</span><input id='st-contact' value='"+esc(s.donationContact)+"'></label>"+
+    "<p style='font-size:11px;opacity:.5;'>Max admins is fixed at "+(s.maxAdmins||5)+" and max super admins at 1, per business rules.</p>"+
+    "<button class='btn btn-primary btn-block' onclick='App.saveSettings()'>Save Settings</button>"+
+    "</div>";
+}
+
+/* ================= MODALS: BORROW CONFIRM / RETURN PICKER ================= */
+function renderBorrowModal(){
+  var book = S.modal.payload;
+  var due = new Date(Date.now()+15*DAY).toISOString();
+  return "<div class='modal-overlay' onclick='App.closeModal(event)'>"+
+    "<div class='modal' onclick='event.stopPropagation()'>"+
+      "<h3>Borrow this book?</h3>"+
+      "<p style='font-size:13px;opacity:.8;margin:0 0 4px;'>\""+esc(book.title)+"\" by "+esc(book.author)+"</p>"+
+      "<p style='font-size:11.5px;opacity:.6;margin:0 0 16px;'>Due 15 days from today &mdash; "+fmtDate(due)+".</p>"+
+      "<div style='display:flex;gap:8px;'>"+
+        "<button class='btn btn-outline' style='flex:1;' onclick='App.closeModal()'>Cancel</button>"+
+        "<button class='btn btn-primary' style='flex:1;' id='modalSaveBtn' onclick=\"App.confirmBorrow('"+book.id+"')\">Confirm</button>"+
+      "</div>"+
+    "</div></div>";
+}
+
+function renderReturnPickModal(){
+  var borrowId = S.modal.payload;
+  var b = S.myBorrows.filter(function(x){return x.id===borrowId;})[0];
+  var staff = S.receivers;
+  return "<div class='modal-overlay' onclick='App.closeModal(event)'>"+
+    "<div class='modal' onclick='event.stopPropagation()'>"+
+      "<h3>Returning \""+esc(b?b.bookTitle:"this book")+"\"</h3>"+
+      "<p style='font-size:12.5px;opacity:.7;margin:0 0 14px;'>Who received this book?</p>"+
+      "<div style='display:flex;flex-direction:column;gap:8px;'>"+
+      staff.map(function(u){
+        return "<button class='btn btn-outline btn-block' style='justify-content:flex-start;' onclick=\"App.confirmReturn('"+borrowId+"','"+u.id+"')\">"+esc(u.name)+" <span style='opacity:.5;font-weight:400;margin-left:4px;'>&middot; "+ROLE_LABEL[u.role]+"</span></button>";
+      }).join("")+
+      "</div>"+
+      "<button class='link-btn' style='margin-top:14px;' onclick='App.closeModal()'>Cancel</button>"+
+    "</div></div>";
+}
+
+function renderAdminBody(isSuper){
+  switch(S.adminTab){
+    case "overview": return renderOverviewTab();
+    case "users": return renderUsersTab();
+    case "admins": return isSuper ? renderAdminsTab() : "";
+    case "books": return renderBooksTab();
+    case "events": return renderEventsTab();
+    case "projects": return renderProjectsTab();
+    case "requests": return renderRequestsTab();
+    case "returns": return renderReturnsTab();
+    case "audit": return isSuper ? renderAuditTab() : "";
+    case "settings": return isSuper ? renderSettingsTab() : "";
+    default: return "";
+  }
+}
+
+function renderModalOverlay(){
+  var existing = document.getElementById("modalHost");
+  if (existing) existing.remove();
+  if (!S.modal) return;
+  var div = document.createElement("div");
+  div.id = "modalHost";
+  if (S.modal.type==="borrow") div.innerHTML = renderBorrowModal();
+  else if (S.modal.type==="book") div.innerHTML = renderBookModal();
+  else if (S.modal.type==="event") div.innerHTML = renderEventModal();
+  else if (S.modal.type==="project") div.innerHTML = renderProjectModal();
+  else if (S.modal.type==="returnPick") div.innerHTML = renderReturnPickModal();
+  document.body.appendChild(div);
+}
+
+function refreshAdminBody(){
+  var isSuper = currentUser().role === "super_admin";
+  var body = document.getElementById("adminBody");
+  if (body) body.innerHTML = renderAdminBody(isSuper);
+}
+
+/* ================= ACTIONS ================= */
+function withBusy(fn){
+  return async function(){
+    if (S.busy) return;
+    S.busy = true;
+    var btn = document.getElementById("authSubmitBtn") || document.getElementById("modalSaveBtn");
+    var prevText = btn ? btn.textContent : null;
+    if (btn) { btn.disabled = true; btn.textContent = "Please wait..."; }
+    try {
+      await fn.apply(null, arguments);
+    } catch (e) {
+      showError(e);
+    } finally {
+      S.busy = false;
+      if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = prevText; }
+    }
+  };
+}
+
+var App = {
+  /* ---- nav / drawers ---- */
+  nav: function(v){
+    S.view=v; S.drawerOpen=false; S.accountOpen=false; render(); window.scrollTo(0,0);
+    if (v==="records") App.refreshMyBorrows();
+    if (v==="admin" || v==="superadmin") App.setAdminTab("overview");
+  },
+  openDrawer: function(){ S.drawerOpen=true; render(); },
+  closeDrawer: function(){ S.drawerOpen=false; render(); },
+  openAccount: function(){ S.accountOpen=true; render(); },
+  closeAccount: function(){ S.accountOpen=false; render(); },
+
+  /* ---- login / register / logout ---- */
+  selectAccountType: function(t){ S.loginAccountType=t; S.loginStage="form"; S.loginMode="login"; render(); },
+  setLoginStage: function(s){ S.loginStage=s; render(); },
+  setLoginMode: function(m){ S.loginMode=m; render(); },
+
+  submitStudentTeacher: withBusy(async function(){
+    var mode = S.loginMode, type = S.loginAccountType;
+    var contact = (document.getElementById("fld-contact")||{}).value || "";
+    var pin = (document.getElementById("fld-pin")||{}).value || "";
+    if (mode==="register"){
+      var name = (document.getElementById("fld-name")||{}).value.trim();
+      var dept = (document.getElementById("fld-dept")||{}).value.trim();
+      var sem = (document.getElementById("fld-sem")||{}).value.trim();
+      var data = await apiPost("/api/auth/register", { name:name, department:dept, semester:sem, contact:contact, pin:pin, role:type });
+      S.me = data.user;
+      await loadHomeData();
+      S.view = "home"; render();
+      showToast("Welcome, "+data.user.name+"!");
+    } else {
+      var data2 = await apiPost("/api/auth/login", { contact:contact, pin:pin, expectRole:type });
+      S.me = data2.user;
+      await loadHomeData();
+      S.view = "home"; render();
+    }
+  }),
+
+  submitStaff: withBusy(async function(){
+    var contact = (document.getElementById("fld-contact")||{}).value || "";
+    var pin = (document.getElementById("fld-pin")||{}).value || "";
+    var data = await apiPost("/api/auth/login", { contact:contact, pin:pin, expectRole:"staff" });
+    S.me = data.user;
+    await loadHomeData();
+    S.view = "home"; render();
+  }),
+
+  logout: async function(){
+    try { await apiPost("/api/auth/logout", {}); } catch (e) { /* proceed regardless */ }
+    S.me = null; S.books=[]; S.events=[]; S.projects=[]; S.myBorrows=[];
+    S.view = "home"; S.accountOpen = false;
+    await ensureCsrfToken();
+    render();
+  },
+
+  /* ---- home / books ---- */
+  eventPrev: function(){ var n=S.events.filter(function(e){return e.status==="published";}).length; S.eventIdx=(S.eventIdx-1+n)%n; render(); },
+  eventNext: function(){ var n=S.events.filter(function(e){return e.status==="published";}).length; S.eventIdx=(S.eventIdx+1)%n; render(); },
+  onBookSearch: function(v){ S.bookQuery=v; document.getElementById("bookGrid").innerHTML = renderBookGrid(); },
+  onBookCategory: function(v){ S.bookCategory=v; document.getElementById("bookGrid").innerHTML = renderBookGrid(); },
+
+  openBorrowConfirm: function(bookId){
+    var b=S.books.filter(function(x){return x.id===bookId;})[0]; if(!b) return;
+    S.modal={type:"borrow", payload:b}; renderModalOverlay();
+  },
+  confirmBorrow: withBusy(async function(bookId){
+    var data = await apiPost("/api/books/"+encodeURIComponent(bookId)+"/borrow", {});
+    await loadHomeData();
+    var host = document.getElementById("modalHost"); if (host) host.remove();
+    S.modal = null;
+    render();
+    var book = S.books.filter(function(b){return b.id===bookId;})[0];
+    showToast('"'+(book?book.title:"Book")+'" borrowed, due back '+fmtDate(data.dueAt)+".");
+  }),
+
+  /* ---- detail pages ---- */
+  openBookDetail: function(bookId){
+    var b=S.books.filter(function(x){return x.id===bookId;})[0]; if(!b) return;
+    S.detailFrom = isDetailView(S.view) ? S.detailFrom : S.view;
+    S.detailId = bookId; S.view = "bookDetail"; render(); window.scrollTo(0,0);
+  },
+  openEventDetail: function(eventId){
+    var e=S.events.filter(function(x){return x.id===eventId;})[0]; if(!e) return;
+    S.detailFrom = isDetailView(S.view) ? S.detailFrom : S.view;
+    S.detailId = eventId; S.view = "eventDetail"; render(); window.scrollTo(0,0);
+  },
+  openProjectDetail: function(projectId){
+    var p=S.projects.filter(function(x){return x.id===projectId;})[0]; if(!p) return;
+    S.detailFrom = isDetailView(S.view) ? S.detailFrom : S.view;
+    S.detailId = projectId; S.view = "projectDetail"; render(); window.scrollTo(0,0);
+  },
+  closeDetail: function(){ S.view = S.detailFrom || "home"; S.detailId=null; render(); window.scrollTo(0,0); },
+
+  /* ---- idea / volunteer ---- */
+  submitIdea: withBusy(async function(){
+    var title=(document.getElementById("idea-title")||{}).value.trim();
+    var desc=(document.getElementById("idea-desc")||{}).value.trim();
+    var date=(document.getElementById("idea-date")||{}).value;
+    var msg=(document.getElementById("idea-msg")||{}).value;
+    await apiPost("/api/requests/ideas", { title:title, description:desc, date:date, message:msg });
+    showToast("Idea submitted, thanks for the spark!");
+    var t=document.getElementById("idea-title"); if(t) t.value="";
+    var d=document.getElementById("idea-desc"); if(d) d.value="";
+  }),
+  submitVolunteer: withBusy(async function(){
+    var dept=(document.getElementById("vol-dept")||{}).value;
+    var sem=(document.getElementById("vol-sem")||{}).value;
+    var contact=(document.getElementById("vol-contact")||{}).value;
+    var eventId=(document.getElementById("vol-event")||{}).value;
+    var msg=(document.getElementById("vol-msg")||{}).value;
+    await apiPost("/api/requests/volunteers", { department:dept, semester:sem, contact:contact, eventId:eventId, message:msg });
+    showToast("Volunteer request submitted.");
+  }),
+
+  /* ---- profile ---- */
+  saveProfile: withBusy(async function(){
+    var name=(document.getElementById("pf-name")||{}).value.trim();
+    var dept=(document.getElementById("pf-dept")||{}).value.trim();
+    var sem=(document.getElementById("pf-sem")||{}).value.trim();
+    var contact=(document.getElementById("pf-contact")||{}).value.trim();
+    var data = await apiPatch("/api/users/me", { name:name, department:dept, semester:sem, contact:contact });
+    S.me = data.user;
+    showToast("Details updated.");
+    render();
+  }),
+  saveStaffProfile: withBusy(async function(){
+    var u = currentUser();
+    var name=(document.getElementById("pf-name")||{}).value.trim();
+    var personalContact=(document.getElementById("pf-personal-contact")||{}).value.trim();
+    var dept=(document.getElementById("pf-dept")||{}).value.trim();
+    var body = { name:name, personalContact:personalContact, department:dept };
+    if (u.role==="admin") body.semester = (document.getElementById("pf-sem")||{}).value.trim();
+    var data = await apiPatch("/api/users/me", body);
+    S.me = data.user;
+    showToast("Details updated.");
+    render();
+  }),
+
+  /* ---- my book record ---- */
+  refreshMyBorrows: async function(){
+    try {
+      var data = await apiGet("/api/borrows/me");
+      S.myBorrows = data.borrows;
+      if (S.view === "records") { var body=document.querySelector("main.container"); if (body) body.innerHTML = renderView(); }
+    } catch (e) { /* keep whatever was loaded already */ }
+  },
+  openReturnPicker: withBusy(async function(borrowId){
+    var data = await apiGet("/api/borrows/receivers");
+    S.receivers = data.receivers;
+    S.modal = {type:"returnPick", payload:borrowId};
+    renderModalOverlay();
+  }),
+  confirmReturn: withBusy(async function(borrowId, adminId){
+    var data = await apiPost("/api/borrows/"+encodeURIComponent(borrowId)+"/return", { receivedById: adminId });
+    await App.refreshMyBorrows();
+    var host = document.getElementById("modalHost"); if (host) host.remove();
+    S.modal = null;
+    render();
+    showToast('"'+data.bookTitle+'" marked as returned.');
+  }),
+  deleteRecord: withBusy(async function(borrowId){
+    await apiDelete("/api/borrows/"+encodeURIComponent(borrowId));
+    await App.refreshMyBorrows();
+    showToast("Record deleted.");
+  }),
+
+  /* ---- admin: tab loading ---- */
+  setAdminTab: async function(t){
+    S.adminTab=t; S.modal=null; S.tempImage=null; S.tempFile=null;
+    render();
+    try { await App.loadAdminTabData(t); } catch (e) { showError(e); }
+    refreshAdminBody();
+  },
+  loadAdminTabData: async function(t){
+    var isSuper = currentUser().role === "super_admin";
+    if (t==="overview"){
+      S.stats = (await apiGet("/api/stats/overview"));
+      var countData = await apiGet("/api/admins/count");
+      S.stats.max = countData.max;
+    } else if (t==="users"){
+      var q = "?role="+(S.usersFilter==="All"?"":S.usersFilter.toLowerCase())+"&q="+encodeURIComponent(S.usersQuery||"");
+      S.adminUsers = (await apiGet("/api/users"+q)).users;
+    } else if (t==="admins" && isSuper){
+      S.admins = (await apiGet("/api/admins")).admins;
+      var countData2 = await apiGet("/api/admins/count");
+      S.stats = S.stats || {}; S.stats.max = countData2.max;
+    } else if (t==="projects"){
+      S.projects = (await apiGet("/api/projects")).projects;
+    } else if (t==="events"){
+      S.events = (await apiGet("/api/events")).events;
+    } else if (t==="books"){
+      S.books = (await apiGet("/api/books")).books;
+    } else if (t==="requests"){
+      await App.loadRequestsTabData();
+    } else if (t==="returns"){
+      S.returnLogList = (await apiGet("/api/borrows/return-log")).entries;
+    } else if (t==="audit" && isSuper){
+      S.auditList = (await apiGet("/api/audit")).entries;
+    }
+  },
+  loadRequestsTabData: async function(){
+    var kindMap = {ideas:"idea", volunteers:"volunteer", donations:"donation"};
+    var data = await apiGet("/api/requests?kind="+kindMap[S.requestsTab]);
+    S.requestsList = data.requests;
+  },
+  onUsersSearch: async function(v){
+    S.usersQuery=v;
+    try { await App.loadAdminTabData("users"); } catch(e){ showError(e); }
+    refreshAdminBody();
+  },
+  onUsersFilter: async function(v){
+    S.usersFilter=v;
+    try { await App.loadAdminTabData("users"); } catch(e){ showError(e); }
+    refreshAdminBody();
+  },
+  onBooksFilter: function(v){ S.booksFilter=v; refreshAdminBody(); },
+  setRequestsTab: async function(k){
+    S.requestsTab=k;
+    try { await App.loadRequestsTabData(); } catch(e){ showError(e); }
+    refreshAdminBody();
+  },
+
+  /* ---- users management ---- */
+  openUserDetail: withBusy(async function(id){
+    var data = await apiGet("/api/users/"+encodeURIComponent(id)+"/borrows");
+    S.userDetailBorrows = data.borrows;
+    S.userDetail = id;
+    refreshAdminBody();
+  }),
+  closeUserDetail: function(e){ if(e) e.stopPropagation(); S.userDetail=null; refreshAdminBody(); },
+  toggleUserStatus: withBusy(async function(id){
+    var u = S.adminUsers.filter(function(x){return x.id===id;})[0]; if(!u) return;
+    var next = u.status==="active"?"disabled":"active";
+    await apiPatch("/api/users/"+encodeURIComponent(id)+"/status", { status: next });
+    await App.loadAdminTabData("users");
+    refreshAdminBody();
+    showToast(u.name+" "+(next==="disabled"?"disabled":"enabled")+".");
+  }),
+
+  /* ---- admins management ---- */
+  createAdmin: withBusy(async function(){
+    var name=(document.getElementById("adm-name")||{}).value.trim();
+    var dept=(document.getElementById("adm-dept")||{}).value.trim();
+    var contact=(document.getElementById("adm-contact")||{}).value.trim();
+    var pin=(document.getElementById("adm-pin")||{}).value;
+    var data = await apiPost("/api/admins", { name:name, department:dept, contact:contact, pin:pin });
+    await App.loadAdminTabData("admins");
+    refreshAdminBody();
+    showToast(data.admin.name+" added as admin.");
+  }),
+  removeAdmin: withBusy(async function(id){
+    await apiDelete("/api/admins/"+encodeURIComponent(id));
+    await App.loadAdminTabData("admins");
+    refreshAdminBody();
+    showToast("Admin access removed.");
+  }),
+  toggleAdminStatus: withBusy(async function(id){
+    var a = S.admins.filter(function(x){return x.id===id;})[0]; if(!a) return;
+    var next = a.status==="active"?"disabled":"active";
+    await apiPatch("/api/admins/"+encodeURIComponent(id)+"/status", { status: next });
+    await App.loadAdminTabData("admins");
+    refreshAdminBody();
+  }),
+
+  /* ---- image upload (shared by book cover / event poster / project image) ---- */
+  onImageFile: function(e, previewId){
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)){
+      showToast("Please choose a JPG, PNG, or WEBP image.", "error"); e.target.value=""; return;
+    }
+    if (file.size > 1.5*1024*1024){
+      showToast("Image is too large, please choose one under 1.5MB.", "error"); e.target.value=""; return;
+    }
+    S.tempFile = file;
+    S.tempImage = URL.createObjectURL(file);
+    var img = document.getElementById(previewId);
+    if (img) img.src = S.tempImage;
+    e.target.value = "";
+  },
+
+  /* ---- books management ---- */
+  openBookModal: function(bookId){
+    var book = bookId ? S.books.filter(function(b){return b.id===bookId;})[0] : null;
+    S.modal = {type:"book", payload:book};
+    S.tempImage = null; S.tempFile = null;
+    renderModalOverlay();
+  },
+  saveBook: withBusy(async function(){
+    var editing = S.modal.payload;
+    var fields = {
+      bookId:(document.getElementById("bk-id")||{}).value.trim(),
+      title:(document.getElementById("bk-title")||{}).value.trim(),
+      author:(document.getElementById("bk-author")||{}).value.trim(),
+      category:(document.getElementById("bk-cat")||{}).value.trim(),
+      quantity:(document.getElementById("bk-qty")||{}).value
+    };
+    var fd = buildFormData(fields, "cover", S.tempFile);
+    if (editing) await apiPatch("/api/books/"+encodeURIComponent(editing.id), fd);
+    else await apiPost("/api/books", fd);
+    S.books = (await apiGet("/api/books")).books;
+    var host = document.getElementById("modalHost"); if (host) host.remove();
+    S.modal = null; S.tempImage = null; S.tempFile = null;
+    refreshAdminBody();
+    showToast(editing ? "Book updated." : "Book added.");
+  }),
+  archiveBook: withBusy(async function(id){
+    await apiDelete("/api/books/"+encodeURIComponent(id));
+    S.books = (await apiGet("/api/books")).books;
+    refreshAdminBody();
+    showToast("Book archived.");
+  }),
+  markBookReturned: withBusy(async function(bookId){
+    await apiPost("/api/books/"+encodeURIComponent(bookId)+"/mark-returned", {});
+    S.books = (await apiGet("/api/books")).books;
+    refreshAdminBody();
+    showToast("Book marked as returned.");
+  }),
+
+  /* ---- events management ---- */
+  openEventModal: function(eventId){
+    var ev = eventId ? S.events.filter(function(e){return e.id===eventId;})[0] : null;
+    S.modal = {type:"event", payload:ev};
+    S.tempImage = null; S.tempFile = null;
+    renderModalOverlay();
+  },
+  saveEvent: withBusy(async function(){
+    var editing = S.modal.payload;
+    var fields = {
+      title:(document.getElementById("ev-title")||{}).value.trim(),
+      description:(document.getElementById("ev-desc")||{}).value.trim(),
+      date:(document.getElementById("ev-date")||{}).value,
+      time:(document.getElementById("ev-time")||{}).value.trim(),
+      location:(document.getElementById("ev-loc")||{}).value.trim()
+    };
+    var fd = buildFormData(fields, "poster", S.tempFile);
+    if (editing) await apiPatch("/api/events/"+encodeURIComponent(editing.id), fd);
+    else await apiPost("/api/events", fd);
+    S.events = (await apiGet("/api/events")).events;
+    var host = document.getElementById("modalHost"); if (host) host.remove();
+    S.modal = null; S.tempImage = null; S.tempFile = null;
+    refreshAdminBody();
+    showToast("Event saved.");
+  }),
+  deleteEvent: withBusy(async function(id){
+    await apiDelete("/api/events/"+encodeURIComponent(id));
+    S.events = (await apiGet("/api/events")).events;
+    refreshAdminBody();
+    showToast("Event deleted.");
+  }),
+  toggleEventPublish: withBusy(async function(id){
+    await apiPatch("/api/events/"+encodeURIComponent(id)+"/publish", {});
+    S.events = (await apiGet("/api/events")).events;
+    refreshAdminBody();
+  }),
+
+  /* ---- projects management ---- */
+  openProjectModal: function(projectId){
+    var p = projectId ? S.projects.filter(function(x){return x.id===projectId;})[0] : null;
+    S.modal = {type:"project", payload:p};
+    S.tempImage = null; S.tempFile = null;
+    renderModalOverlay();
+  },
+  saveProject: withBusy(async function(){
+    var editing = S.modal.payload;
+    var fields = {
+      title:(document.getElementById("pj-title")||{}).value.trim(),
+      description:(document.getElementById("pj-desc")||{}).value.trim(),
+      coordinatorNumber:(document.getElementById("pj-coord")||{}).value.trim()
+    };
+    var fd = buildFormData(fields, "poster", S.tempFile);
+    if (editing) await apiPatch("/api/projects/"+encodeURIComponent(editing.id), fd);
+    else await apiPost("/api/projects", fd);
+    S.projects = (await apiGet("/api/projects")).projects;
+    var host = document.getElementById("modalHost"); if (host) host.remove();
+    S.modal = null; S.tempImage = null; S.tempFile = null;
+    refreshAdminBody();
+    showToast("Project saved.");
+  }),
+  deleteProject: withBusy(async function(id){
+    await apiDelete("/api/projects/"+encodeURIComponent(id));
+    S.projects = (await apiGet("/api/projects")).projects;
+    refreshAdminBody();
+    showToast("Project deleted.");
+  }),
+  toggleProjectPublish: withBusy(async function(id){
+    await apiPatch("/api/projects/"+encodeURIComponent(id)+"/publish", {});
+    S.projects = (await apiGet("/api/projects")).projects;
+    refreshAdminBody();
+  }),
+
+  /* ---- requests ---- */
+  updateRequest: withBusy(async function(id, status){
+    await apiPatch("/api/requests/"+encodeURIComponent(id)+"/status", { status: status });
+    await App.loadRequestsTabData();
+    refreshAdminBody();
+    showToast("Marked "+status.toLowerCase()+".");
+  }),
+
+  /* ---- settings ---- */
+  saveSettings: withBusy(async function(){
+    var clubName = (document.getElementById("st-name")||{}).value.trim();
+    var donationContact = (document.getElementById("st-contact")||{}).value.trim();
+    var data = await apiPatch("/api/settings", { clubName:clubName, donationContact:donationContact });
+    S.settings = data.settings;
+    refreshAdminBody();
+    showToast("Settings saved.");
+  }),
+
+  /* ---- modal close ---- */
+  closeModal: function(e){
+    if (e) e.stopPropagation();
+    S.modal = null; S.tempImage = null; S.tempFile = null;
+    var host = document.getElementById("modalHost");
+    if (host) host.remove();
+    if (S.view==="admin" || S.view==="superadmin") refreshAdminBody();
+    else if (S.view==="home" || S.view==="records") render();
+  }
+};
+
+window.App = App;
+document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
